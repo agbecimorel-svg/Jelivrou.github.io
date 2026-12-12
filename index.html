@@ -1,0 +1,648 @@
+<!doctype html><html lang="fr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Jelivrou?</title>
+<meta name="claude:search" content="Site de mise en relation entre clients et livreurs indépendants au Bénin. On parcourt une liste de livreurs (moto, vélo, voiture, tricycle), on filtre par zone, puis on leur envoie sa commande par WhatsApp. Jaune signal et vert encre, façon chemise de zémidjan, avec un colis en carton 3D qui tourne dans le bandeau. Ressemble à une marketplace de coursiers locaux.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style id="css">
+/* Layout: bandeau jaune en tête (nom + 3 étapes), puis filtres collants et grille de fiches livreurs ; commande et gestion dans des boîtes de dialogue. */
+:root {
+  --bg: #F2F4EF;
+  --surface: #FFFFFF;
+  --fg: #14201A;
+  --muted: #566159;
+  --line: #D6DCD2;
+  --accent: #0E7A4B;
+  --accent-fg: #FFFFFF;
+  --accent-deep: #0A5A37;
+  --signal: #F5C400;
+  --ink: #14201A;
+  --ok: #0B6B42;
+  --ok-bg: #DDF1E6;
+  --busy: #9A4A14;
+  --busy-bg: #F8E5D4;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1511;
+    --surface: #16211A;
+    --fg: #E9F0EA;
+    --muted: #9CAAA0;
+    --line: #2A382F;
+    --accent: #3DCB8A;
+    --accent-fg: #0A1A11;
+  --accent-deep: #1F8A5A;
+    --ok: #7EE0AD;
+    --ok-bg: #173826;
+    --busy: #F0B27F;
+    --busy-bg: #3A2514;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1511;
+  --surface: #16211A;
+  --fg: #E9F0EA;
+  --muted: #9CAAA0;
+  --line: #2A382F;
+  --accent: #3DCB8A;
+  --accent-fg: #0A1A11;
+  --accent-deep: #1F8A5A;
+  --ok: #7EE0AD;
+  --ok-bg: #173826;
+  --busy: #F0B27F;
+  --busy-bg: #3A2514;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.1; }
+
+/* Hero */
+.hero {
+  background: var(--signal);
+  color: var(--ink);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+  padding-bottom: 2rem;
+}
+.brand { display: flex; align-items: center; gap: .6rem; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: -.02em; }
+.brand .q {
+  display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem;
+  background: var(--ink); color: var(--signal); border-radius: 50%; font-size: 1.2rem; line-height: 1;
+}
+.hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 800; letter-spacing: -.03em; margin-top: 1.75rem; max-width: 18ch; }
+.hero p.lead { font-size: 1.1rem; max-width: 46ch; margin: .9rem 0 0; }
+.steps { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem 1.5rem; counter-reset: s; }
+.steps li { counter-increment: s; display: flex; gap: .7rem; align-items: baseline; font-weight: 600; }
+.steps li::before {
+  content: counter(s); flex: none; width: 1.7rem; height: 1.7rem; display: grid; place-items: center;
+  border: 2px solid var(--ink); border-radius: 50%; font-family: var(--font-display); font-weight: 800; font-size: .95rem;
+}
+.steps small { display: block; font-weight: 400; font-size: .92rem; opacity: .85; }
+
+/* Colis 3D : carton kraft avec ruban adhésif, étiquette et mentions imprimées */
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 2.5rem; align-items: center; }
+.hero-copy { min-width: 0; }
+.scene { --w: 190px; --h: 128px; --d: 150px; position: relative; width: 220px; height: 190px; perspective: 900px; margin: .25rem 1.5rem 1.2rem; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.scene:active { cursor: grabbing; }
+.scene::after { content: ""; position: absolute; left: 6%; bottom: -.5rem; width: 88%; height: 1.2rem; background: radial-gradient(ellipse at center, rgba(20, 32, 26, .42), transparent 70%); }
+.cube { position: absolute; left: 50%; top: 46%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-22deg) rotateY(32deg); }
+.face {
+  --kraft: #C8955A;
+  --base: linear-gradient(135deg, rgba(255, 255, 255, .2), rgba(0, 0, 0, .14)), repeating-linear-gradient(90deg, rgba(110, 62, 18, .08) 0 2px, transparent 2px 6px), radial-gradient(circle at 30% 25%, rgba(255, 235, 200, .22), transparent 55%);
+  --tape: linear-gradient(90deg, transparent calc(50% - 13px), #D2AC6A calc(50% - 13px), #EBD3A2 calc(50% - 2px), #E3C48C 50%, #EBD3A2 calc(50% + 2px), #D2AC6A calc(50% + 13px), transparent calc(50% + 13px));
+  position: absolute; backface-visibility: hidden; overflow: hidden;
+  border: 1px solid rgba(70, 38, 12, .5); color: rgba(70, 38, 12, .62); font-family: var(--font-display); font-weight: 800;
+  background-color: var(--kraft); background-image: var(--base);
+  box-shadow: inset 0 0 22px rgba(80, 42, 12, .4);
+}
+.f-front, .f-back { width: var(--w); height: var(--h); left: calc(var(--w) / -2); top: calc(var(--h) / -2); }
+.f-left, .f-right { width: var(--d); height: var(--h); left: calc(var(--d) / -2); top: calc(var(--h) / -2); }
+.f-top, .f-bottom { width: var(--w); height: var(--d); left: calc(var(--w) / -2); top: calc(var(--d) / -2); }
+.f-front { transform: translateZ(calc(var(--d) / 2)); }
+.f-back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); --kraft: #BB8B52; }
+.f-right { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); --kraft: #B7864C; }
+.f-left { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); --kraft: #A97A43; }
+.f-top { transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); --kraft: #D9A96C; background-image: var(--tape), var(--base); }
+.f-bottom { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); --kraft: #8F6335; }
+.f-front, .f-back { background-image: var(--tape), var(--base); background-size: 100% 30%, auto, auto, auto; background-repeat: no-repeat, repeat, repeat, repeat; background-position: top center, 0 0, 0 0, 0 0; }
+.stamp { position: absolute; right: 8%; top: 38%; border: 2px solid rgba(168, 34, 28, .8); color: rgba(168, 34, 28, .85); font-size: 11px; letter-spacing: .1em; padding: 1px 6px; border-radius: 2px; transform: rotate(7deg); }
+.label { position: absolute; left: 8%; bottom: 11%; width: 54%; display: grid; gap: 2px; padding: 5px 7px 4px; background: #FBF8F1; color: #1B1B1B; font-family: var(--font-body); box-shadow: 0 1px 2px rgba(40, 20, 5, .5); transform: rotate(-2deg); }
+.label b { font-family: var(--font-display); font-size: 14px; line-height: 1; }
+.label b i { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 2px; border-radius: 50%; background: var(--ink); color: var(--signal); font-style: normal; font-size: 10px; vertical-align: 1px; }
+.label .sub, .label small { font-size: 7px; font-weight: 700; letter-spacing: .08em; }
+.label .bars { height: 15px; background: repeating-linear-gradient(90deg, #111 0 2px, transparent 2px 3px, #111 3px 4px, transparent 4px 7px, #111 7px 8px, transparent 8px 10px); }
+.print { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 12px; letter-spacing: .08em; line-height: 1.3; }
+.print.big { font-size: 24px; letter-spacing: -.02em; transform: rotate(-4deg); }
+@media (max-width: 720px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } .scene { justify-self: start; margin-left: .5rem; } }
+
+/* Filters */
+.filters {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  padding-block: .8rem;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--signal); }
+.filters .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.field { display: flex; flex-direction: column; gap: .2rem; flex: 1 1 150px; min-width: 0; }
+.field label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.hint { font-size: .8rem; color: var(--muted); }
+input, select, textarea, button { font: inherit; color: inherit; }
+input[type="text"], input[type="search"], select, textarea {
+  width: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .55rem .7rem; color: var(--fg);
+}
+textarea { resize: vertical; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.toggle { display: flex; align-items: center; gap: .5rem; padding-top: 1.1rem; font-weight: 500; cursor: pointer; }
+.toggle input, .check input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+.check { display: flex; align-items: center; gap: .5rem; font-weight: 500; cursor: pointer; }
+
+/* List */
+.meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-block: 1.25rem .75rem; color: var(--muted); font-size: .95rem; }
+.meta strong { color: var(--fg); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1rem; padding-bottom: 2rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+.card.busy { opacity: .92; }
+.top { display: flex; gap: .8rem; align-items: center; }
+.avatar { flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: var(--signal); color: var(--ink); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; }
+.top h3 { font-size: 1.2rem; overflow-wrap: anywhere; }
+.sub { color: var(--muted); font-size: .9rem; }
+.pill { margin-left: auto; flex: none; font-size: .78rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .35rem; }
+.pill::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.busy { background: var(--busy-bg); color: var(--busy); }
+dl.facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; margin: 0; font-size: .95rem; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tag { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; padding: .05rem .4rem; }
+.actions { margin-top: auto; display: flex; gap: .5rem; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: .6rem 1rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.btn:hover { border-color: var(--fg); }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); flex: 1 1 auto; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.primary { box-shadow: 0 4px 0 var(--accent-deep); transition: transform .08s, box-shadow .08s; }
+.btn.primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-deep); }
+.btn.primary[disabled] { box-shadow: none; transform: none; }
+.btn.sm { padding: .35rem .7rem; font-size: .88rem; }
+.btn.danger { color: var(--busy); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.adm-row { display: flex; flex-wrap: wrap; gap: .4rem; border-top: 1px dashed var(--line); padding-top: .7rem; }
+.empty { grid-column: 1 / -1; padding: 2.5rem 1rem; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; }
+.note { font-size: .88rem; color: var(--muted); border-left: 3px solid var(--signal); padding: .2rem .8rem; margin: 0 0 1rem; }
+
+/* Gestion (visible seulement pour ceux qui peuvent modifier la page) */
+.admin { margin-top: 1.25rem; border: 1px dashed var(--accent); border-radius: 10px; background: var(--surface); padding: 1rem; display: grid; gap: 1rem; }
+.admin h2 { font-size: 1.2rem; }
+.admin p { margin: .25rem 0 0; color: var(--muted); font-size: .92rem; max-width: 60ch; }
+.admin-top { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; }
+.admin-top .actions { margin-top: 0; }
+.admin-bottom { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; }
+.admin-bottom .field { flex: 1 1 260px; }
+.pubbox { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; font-size: .9rem; color: var(--muted); }
+
+/* Rejoindre */
+.join { border-top: 1px solid var(--line); padding-block: 2rem 3rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.5rem 2.5rem; }
+.join h2 { font-size: 1.6rem; margin-bottom: .5rem; }
+.join p { color: var(--muted); margin: 0; max-width: 42ch; }
+.join form { display: grid; gap: .7rem; min-width: 0; }
+footer { padding-block: 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+
+/* Dialog */
+dialog { background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(560px, calc(100% - 32px)); max-height: calc(100% - 32px); }
+dialog::backdrop { background: rgba(10, 20, 14, .6); }
+.dlg { padding: 1.25rem; display: grid; gap: .8rem; }
+.dlg header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.dlg h2 { font-size: 1.4rem; }
+.close { border: 0; background: transparent; font-size: 1.6rem; line-height: 1; cursor: pointer; padding: .1rem .4rem; border-radius: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .7rem; }
+.stack { display: grid; gap: .7rem; }
+.numrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-variant-numeric: tabular-nums; }
+.numrow output { font-weight: 700; user-select: all; }
+.status { min-height: 1.3em; font-size: .9rem; color: var(--muted); }
+.status.err { color: var(--busy); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } .card:hover { border-color: var(--fg); } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .grid { perspective: 1100px; }
+  .card { transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .12s ease-out, border-color .15s, box-shadow .2s; }
+  .card:hover { box-shadow: 0 22px 32px -22px rgba(10, 20, 14, .55); }
+  .card .top { transform-style: preserve-3d; }
+  .card .avatar { transform: translateZ(36px); box-shadow: 0 8px 14px -6px rgba(10, 20, 14, .45); }
+  .card h3 { transform: translateZ(20px); }
+  .card .pill { transform: translateZ(14px); }
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<script type="application/json" id="data">{"settings":{"adminTel":""},"livreurs":[]}</script>
+<div id="app"></div>
+<script type="text/html" id="shell">
+<header class="hero">
+  <div class="wrap">
+    <div class="brand" aria-label="Jelivrou?">Jelivrou<span class="q">?</span></div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1>Un livreur, une commande, c'est parti.</h1>
+        <p class="lead">Choisissez un livreur près de vous, envoyez-lui votre commande directement et il vient la chercher pour vous la livrer.</p>
+        <ol class="steps">
+          <li><span>Choisissez<small>Zone, véhicule, disponibilité</small></span></li>
+          <li><span>Contactez<small>Votre commande part sur WhatsApp</small></span></li>
+          <li><span>Il livre<small>Prix et paiement avec le livreur</small></span></li>
+        </ol>
+      </div>
+      <div class="scene" aria-hidden="true"><div class="cube">
+        <div class="face f-front"><div class="stamp">FRAGILE</div><div class="label"><b>Jelivrou<i>?</i></b><span class="sub">COLIS EXPRESS</span><div class="bars"></div><small>COTONOU › CALAVI</small></div></div>
+        <div class="face f-back"><div class="print">↑ ↑<br>CE CÔTÉ<br>VERS LE HAUT</div></div>
+        <div class="face f-right"><div class="print big">Jelivrou?</div></div>
+        <div class="face f-left"><div class="print">MANIPULER<br>AVEC SOIN</div></div>
+        <div class="face f-top"></div>
+        <div class="face f-bottom"></div>
+      </div></div>
+    </div>
+  </div>
+</header>
+
+<div class="filters">
+  <div class="wrap">
+    <div class="row">
+      <div class="field"><label for="f-q">Rechercher</label><input id="f-q" type="search" placeholder="Nom du livreur"></div>
+      <div class="field"><label for="f-zone">Zone</label><select id="f-zone"><option value="">Toutes les zones</option></select></div>
+      <div class="field"><label for="f-veh">Véhicule</label><select id="f-veh"><option value="">Tous</option></select></div>
+      <label class="toggle" for="f-dispo"><input id="f-dispo" type="checkbox"> Disponibles maintenant</label>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="admin" id="admin" hidden aria-label="Gestion des livreurs">
+    <div class="admin-top">
+      <div>
+        <h2>Gestion des livreurs</h2>
+        <p>Cette zone n'est visible que par vous. Ajoutez, modifiez ou retirez des livreurs, puis publiez pour que les clients voient les changements.</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="add">Ajouter un livreur</button>
+        <button type="button" class="btn" id="rm-ex" hidden>Retirer les exemples</button>
+      </div>
+    </div>
+    <div class="admin-bottom">
+      <div class="field">
+        <label for="s-tel">Votre WhatsApp (reçoit les inscriptions de livreurs)</label>
+        <input id="s-tel" type="text" inputmode="tel" placeholder="Ex. 01 97 00 00 00">
+        <div class="hint" id="s-err" role="alert"></div>
+      </div>
+      <div class="pubbox"><span id="a-state" role="status"></span><button type="button" class="btn primary" id="pub" disabled>Publier les changements</button></div>
+    </div>
+  </section>
+
+  <div class="meta"><span id="count" aria-live="polite"></span><span>Tarifs indicatifs en FCFA, à confirmer avec le livreur</span></div>
+  <p class="note" id="note" hidden>Les livreurs marqués « Exemple » sont fictifs. Ils seront remplacés par de vrais livreurs.</p>
+  <section class="grid" id="grid" aria-label="Liste des livreurs"></section>
+
+  <section class="join" id="rejoindre">
+    <div>
+      <h2>Vous êtes livreur ?</h2>
+      <p>Remplissez ce formulaire. Le message prêt à envoyer est généré pour l'équipe Jelivrou?, qui ajoutera votre fiche à la liste.</p>
+    </div>
+    <form id="join-form" autocomplete="off">
+      <div class="field"><label for="j-nom">Votre nom</label><input id="j-nom" type="text"></div>
+      <div class="two">
+        <div class="field"><label for="j-zone">Zone de livraison</label><input id="j-zone" type="text" placeholder="Ex. Calavi, Cotonou"></div>
+        <div class="field"><label for="j-veh">Véhicule</label><select id="j-veh"><option>Moto</option><option>Vélo</option><option>Voiture</option><option>Tricycle cargo</option><option>Camionnette</option></select></div>
+      </div>
+      <div class="field"><label for="j-tel">Numéro WhatsApp</label><input id="j-tel" type="text" inputmode="tel" placeholder="Ex. 01 97 00 00 00"></div>
+      <div class="field"><label for="j-msg">Message à envoyer</label><textarea id="j-msg" rows="5" readonly></textarea></div>
+      <div class="actions">
+        <a class="btn primary" id="j-wa" target="_blank" rel="noopener" hidden>Envoyer sur WhatsApp</a>
+        <button type="button" class="btn" id="j-copy">Copier le message</button>
+      </div>
+      <div class="status" id="j-status" role="status"></div>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Jelivrou? met clients et livreurs en relation. Le prix, le paiement et la livraison se règlent directement entre vous et le livreur.</div>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <header>
+      <div>
+        <h2 id="dlg-title">Commander</h2>
+        <div class="sub" id="dlg-sub"></div>
+      </div>
+      <button type="button" class="close" id="dlg-close" aria-label="Fermer">×</button>
+    </header>
+    <form id="order-form" class="stack" autocomplete="off">
+      <div class="two">
+        <div class="field"><label for="o-nom">Votre nom</label><input id="o-nom" type="text"></div>
+        <div class="field"><label for="o-budget">Budget proposé (FCFA)</label><input id="o-budget" type="text" inputmode="numeric" placeholder="Ex. 1000"></div>
+      </div>
+      <div class="field"><label for="o-from">Où récupérer la commande ?</label><input id="o-from" type="text" placeholder="Boutique, marché, quartier…"></div>
+      <div class="field"><label for="o-to">Où livrer ?</label><input id="o-to" type="text" placeholder="Votre adresse ou un repère connu"></div>
+      <div class="field"><label for="o-what">Qu'y a-t-il à livrer ?</label><textarea id="o-what" rows="2" placeholder="Ex. 2 plats de riz, un colis de vêtements"></textarea></div>
+    </form>
+    <div class="field"><label for="o-msg">Votre message</label><textarea id="o-msg" rows="7" readonly></textarea></div>
+    <div class="numrow">Numéro du livreur : <output id="o-tel"></output></div>
+    <div class="actions">
+      <a class="btn primary" id="o-wa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>
+      <button type="button" class="btn" id="o-copy">Copier le message</button>
+    </div>
+    <div class="status" id="o-status" role="status"></div>
+  </div>
+</dialog>
+
+<dialog id="adlg" aria-labelledby="adlg-title">
+  <form id="adm-form" class="dlg" autocomplete="off">
+    <header>
+      <div>
+        <h2 id="adlg-title">Ajouter un livreur</h2>
+        <div class="sub">Ces informations seront visibles par les clients.</div>
+      </div>
+      <button type="button" class="close" id="adlg-close" aria-label="Fermer">×</button>
+    </header>
+    <div class="two">
+      <div class="field"><label for="a-nom">Nom du livreur</label><input id="a-nom" type="text" placeholder="Ex. Koffi A."></div>
+      <div class="field"><label for="a-veh">Véhicule</label><select id="a-veh"><option>Moto</option><option>Vélo</option><option>Voiture</option><option>Tricycle cargo</option><option>Camionnette</option></select></div>
+    </div>
+    <div class="field"><label for="a-zones">Zones de livraison</label><input id="a-zones" type="text" placeholder="Ex. Abomey-Calavi, Cotonou"><div class="hint">Séparez les zones par une virgule.</div></div>
+    <div class="two">
+      <div class="field"><label for="a-prix">Tarif de départ (FCFA)</label><input id="a-prix" type="text" inputmode="numeric" placeholder="Ex. 500"></div>
+      <div class="field"><label for="a-tel">Numéro WhatsApp</label><input id="a-tel" type="text" inputmode="tel" placeholder="Ex. 01 97 12 34 56"><div class="hint">10 chiffres, avec ou sans +229.</div></div>
+    </div>
+    <label class="check" for="a-dispo"><input id="a-dispo" type="checkbox" checked> Disponible maintenant</label>
+    <div class="status err" id="a-err" role="alert"></div>
+    <div class="actions">
+      <button type="submit" class="btn primary">Enregistrer</button>
+      <button type="button" class="btn" id="adlg-cancel">Annuler</button>
+    </div>
+  </form>
+</dialog>
+</script>
+<script id="main">
+var SK_OPEN = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>\n';
+var SK_CLOSE = '</body></html>';
+var HEAD_HTML = [
+  '<title>Jelivrou?</title>',
+  '<meta name="claude:search" content="Site de mise en relation entre clients et livreurs indépendants au Bénin. On parcourt une liste de livreurs (moto, vélo, voiture, tricycle), on filtre par zone, puis on leur envoie sa commande par WhatsApp. Jaune signal et vert encre, façon chemise de zémidjan, avec un colis en carton 3D qui tourne dans le bandeau. Ressemble à une marketplace de coursiers locaux.">',
+  '<meta name="claude:viewport-fit-sides" content="cover">'
+].join("\n");
+var LINKS_HTML = [
+  '<link rel="preconnect" href="https://fonts.googleapis.com">',
+  '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap">'
+].join("\n");
+
+var $ = function (id) { return document.getElementById(id); };
+var S = JSON.parse($("data").textContent);
+var dirty = false, canAdmin = false, api = null, current = null, editId = null, delArm = null;
+$("app").innerHTML = $("shell").textContent;
+
+/* Document complet à publier, reconstruit depuis l'état (jamais depuis le DOM affiché). */
+function buildDoc() {
+  var data = JSON.stringify(S).replace(/</g, "\\u003c");
+  return SK_OPEN + HEAD_HTML + "\n" +
+    '<style id="css">' + $("css").textContent + "</style>\n" + LINKS_HTML + "\n" +
+    '<script type="application/json" id="data">' + data + "<\/script>\n" +
+    '<div id="app"></div>\n' +
+    '<script type="text/html" id="shell">' + $("shell").textContent + "<\/script>\n" +
+    '<script id="main">' + $("main").textContent + "<\/script>\n" + SK_CLOSE;
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function fmtTel(t) { var n = String(t).replace(/^229/, ""); return "+229 " + (n.match(/.{1,2}/g) || [n]).join(" "); }
+function fmtPrix(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA"; }
+function initiales(nom) { return nom.replace(/[^\p{L} ]/gu, "").split(" ").filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join("").toUpperCase() || "?"; }
+function uniq(arr) { return arr.filter(function (v, i) { return arr.indexOf(v) === i; }).sort(function (a, b) { return a.localeCompare(b, "fr"); }); }
+function normTel(raw) {
+  var d = String(raw).replace(/\D/g, "");
+  if (d.indexOf("229") === 0 && d.length === 13) return d;
+  if (d.indexOf("229") === 0 && d.length === 11) return "22901" + d.slice(3);
+  if (d.length === 10) return "229" + d;
+  if (d.length === 8) return "22901" + d;
+  return null;
+}
+function find(id) { return S.livreurs.filter(function (l) { return l.id === id; })[0]; }
+
+function fillSelect(sel, values) {
+  var keep = sel.value;
+  while (sel.options.length > 1) sel.remove(1);
+  values.forEach(function (v) { var o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+  if (values.indexOf(keep) >= 0) sel.value = keep;
+}
+function renderFilters() {
+  fillSelect($("f-zone"), uniq([].concat.apply([], S.livreurs.map(function (l) { return l.zones; }))));
+  fillSelect($("f-veh"), uniq(S.livreurs.map(function (l) { return l.veh; })));
+}
+
+function filtered() {
+  var q = $("f-q").value.trim().toLowerCase(), z = $("f-zone").value, v = $("f-veh").value, d = $("f-dispo").checked;
+  return S.livreurs.filter(function (l) {
+    return (!q || l.nom.toLowerCase().indexOf(q) >= 0) && (!z || l.zones.indexOf(z) >= 0) && (!v || l.veh === v) && (!d || l.dispo);
+  }).sort(function (a, b) { return (b.dispo - a.dispo) || ((b.note || 0) - (a.note || 0)); });
+}
+
+function render() {
+  var list = filtered(), grid = $("grid");
+  var dispos = list.filter(function (l) { return l.dispo; }).length;
+  $("count").innerHTML = "<strong>" + list.length + " livreur" + (list.length > 1 ? "s" : "") + "</strong> · " + dispos + " disponible" + (dispos > 1 ? "s" : "");
+  $("note").hidden = !S.livreurs.some(function (l) { return l.exemple; });
+  if (!list.length) {
+    var msg = S.livreurs.length ? "Aucun livreur ne correspond à ces filtres. Essayez une autre zone ou décochez « Disponibles maintenant »."
+      : (canAdmin ? "Aucun livreur n'est disponible pour le moment. Ajoutez le premier avec le bouton « Ajouter un livreur »." : "Aucun livreur n'est disponible pour le moment. Revenez bientôt.");
+    grid.innerHTML = '<div class="empty">' + esc(msg) + "</div>";
+    return;
+  }
+  grid.innerHTML = list.map(function (l) {
+    var factNote = l.note != null ? l.note.toFixed(1).replace(".", ",") + " / 5 · " + (l.livraisons || 0) + " livraisons" : "Nouveau livreur";
+    var adm = canAdmin ? '<div class="adm-row">' +
+      '<button type="button" class="btn sm" data-edit="' + esc(l.id) + '">Modifier</button>' +
+      '<button type="button" class="btn sm" data-toggle="' + esc(l.id) + '">' + (l.dispo ? "Marquer occupé" : "Marquer disponible") + "</button>" +
+      '<button type="button" class="btn sm danger" data-del="' + esc(l.id) + '">' + (delArm === l.id ? "Confirmer la suppression" : "Supprimer") + "</button></div>" : "";
+    return '<article class="card' + (l.dispo ? "" : " busy") + '">' +
+      '<div class="top"><div class="avatar" aria-hidden="true">' + esc(initiales(l.nom)) + "</div>" +
+      "<div><h3>" + esc(l.nom) + '</h3><div class="sub">' + esc(l.veh) + (l.exemple ? ' <span class="tag">Exemple</span>' : "") + "</div></div>" +
+      '<span class="pill ' + (l.dispo ? "ok" : "busy") + '">' + (l.dispo ? "Disponible" : "Occupé") + "</span></div>" +
+      '<dl class="facts"><dt>Zones</dt><dd>' + esc(l.zones.join(", ")) + "</dd>" +
+      "<dt>Dès</dt><dd>" + esc(fmtPrix(l.prix)) + "</dd>" +
+      "<dt>Note</dt><dd>" + esc(factNote) + "</dd></dl>" +
+      '<div class="actions"><button type="button" class="btn primary" data-order="' + esc(l.id) + '">Commander</button></div>' + adm + "</article>";
+  }).join("");
+}
+["f-q", "f-zone", "f-veh", "f-dispo"].forEach(function (id) { $(id).addEventListener("input", render); });
+
+/* Copie avec repli */
+function copyText(text, area, statusEl) {
+  function fallback() { area.focus(); area.select(); statusEl.textContent = "Texte sélectionné, copiez-le avec Ctrl+C ou un appui long."; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { statusEl.textContent = "Message copié."; }, fallback);
+  } else { fallback(); }
+}
+
+/* Commande */
+function orderMessage() {
+  var v = function (id, d) { return $(id).value.trim() || d; };
+  var lines = ["Bonjour " + current.nom.replace(/\.$/, "") + ", je vous contacte depuis Jelivrou?.", "Je souhaite une livraison :",
+    "• À récupérer : " + v("o-from", "(à préciser)"),
+    "• À livrer : " + v("o-to", "(à préciser)"),
+    "• Commande : " + v("o-what", "(à préciser)")];
+  if ($("o-budget").value.trim()) lines.push("• Budget proposé : " + $("o-budget").value.trim() + " FCFA");
+  lines.push("Mon nom : " + v("o-nom", "(à préciser)"), "Pouvez-vous me confirmer le prix et le délai ? Merci.");
+  return lines.join("\n");
+}
+function refreshOrder() {
+  var msg = orderMessage();
+  $("o-msg").value = msg;
+  $("o-wa").href = "https://wa.me/" + current.tel + "?text=" + encodeURIComponent(msg);
+}
+$("order-form").addEventListener("input", refreshOrder);
+$("order-form").addEventListener("submit", function (e) { e.preventDefault(); });
+$("o-copy").addEventListener("click", function () { copyText($("o-msg").value, $("o-msg"), $("o-status")); });
+$("dlg-close").addEventListener("click", function () { $("dlg").close(); });
+$("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) $("dlg").close(); });
+
+/* Inscription livreur */
+function joinMessage() {
+  var v = function (id, d) { return $(id).value.trim() || d; };
+  return ["Bonjour, je souhaite devenir livreur sur Jelivrou?.", "• Nom : " + v("j-nom", "(à préciser)"), "• Zone : " + v("j-zone", "(à préciser)"),
+    "• Véhicule : " + $("j-veh").value, "• WhatsApp : " + v("j-tel", "(à préciser)")].join("\n");
+}
+function refreshJoin() {
+  var msg = joinMessage(), wa = $("j-wa");
+  $("j-msg").value = msg;
+  if (S.settings.adminTel) { wa.hidden = false; wa.href = "https://wa.me/" + S.settings.adminTel + "?text=" + encodeURIComponent(msg); }
+  else { wa.hidden = true; }
+}
+$("join-form").addEventListener("input", refreshJoin);
+$("join-form").addEventListener("submit", function (e) { e.preventDefault(); });
+$("j-copy").addEventListener("click", function () { copyText($("j-msg").value, $("j-msg"), $("j-status")); });
+
+/* Gestion */
+function markDirty() { dirty = true; renderFilters(); render(); renderAdmin(); }
+function renderAdmin() {
+  $("admin").hidden = !canAdmin;
+  $("rm-ex").hidden = !S.livreurs.some(function (l) { return l.exemple; });
+  $("pub").disabled = !dirty;
+  $("a-state").textContent = dirty ? "Modifications non publiées : les clients ne les voient pas encore." : "Tout est publié.";
+}
+function openForm(l) {
+  editId = l ? l.id : null;
+  $("adlg-title").textContent = l ? "Modifier " + l.nom : "Ajouter un livreur";
+  $("a-nom").value = l ? l.nom : "";
+  $("a-veh").value = l ? l.veh : "Moto";
+  $("a-zones").value = l ? l.zones.join(", ") : "";
+  $("a-prix").value = l ? l.prix : "";
+  $("a-tel").value = l ? fmtTel(l.tel) : "";
+  $("a-dispo").checked = l ? l.dispo : true;
+  $("a-err").textContent = "";
+  $("adlg").showModal();
+}
+$("add").addEventListener("click", function () { openForm(null); });
+$("rm-ex").addEventListener("click", function () { S.livreurs = S.livreurs.filter(function (l) { return !l.exemple; }); markDirty(); });
+$("adlg-close").addEventListener("click", function () { $("adlg").close(); });
+$("adlg-cancel").addEventListener("click", function () { $("adlg").close(); });
+$("adm-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var nom = $("a-nom").value.trim(), zones = $("a-zones").value.split(",").map(function (z) { return z.trim(); }).filter(Boolean);
+  var prix = parseInt($("a-prix").value.replace(/\D/g, ""), 10), tel = normTel($("a-tel").value);
+  var err = !nom ? "Indiquez le nom du livreur." : !zones.length ? "Indiquez au moins une zone de livraison."
+    : !(prix > 0) ? "Indiquez un tarif de départ en FCFA." : !tel ? "Le numéro doit avoir 10 chiffres, par exemple 01 97 12 34 56." : "";
+  if (err) { $("a-err").textContent = err; return; }
+  var l = editId ? find(editId) : null;
+  if (l) { l.nom = nom; l.veh = $("a-veh").value; l.zones = zones; l.prix = prix; l.tel = tel; l.dispo = $("a-dispo").checked; }
+  else { S.livreurs.push({ id: "l" + Date.now().toString(36), nom: nom, veh: $("a-veh").value, zones: zones, dispo: $("a-dispo").checked, prix: prix, note: null, livraisons: null, tel: tel }); }
+  $("adlg").close();
+  markDirty();
+});
+$("s-tel").addEventListener("change", function () {
+  var raw = $("s-tel").value.trim();
+  if (!raw) { S.settings.adminTel = ""; $("s-err").textContent = ""; refreshJoin(); markDirty(); return; }
+  var t = normTel(raw);
+  if (!t) { $("s-err").textContent = "Numéro invalide : 10 chiffres attendus."; return; }
+  S.settings.adminTel = t; $("s-err").textContent = ""; $("s-tel").value = fmtTel(t); refreshJoin(); markDirty();
+});
+$("pub").addEventListener("click", function () {
+  if (!api) return;
+  $("pub").disabled = true;
+  $("a-state").textContent = "Publication en cours…";
+  api.publish(buildDoc()).then(function () { dirty = false; $("a-state").textContent = "Publié."; }, function (err) {
+    var c = err && err.code, m = "La publication a échoué. Réessayez dans un instant.";
+    if (c === "conflict") m = "Une version plus récente existe : la page va se recharger. Refaites vos changements.";
+    else if (c === "not_writer" || c === "not_granted") m = "Vous n'avez pas le droit de modifier cette page.";
+    else if (c === "rate_limited") m = "Trop de publications d'affilée. Attendez un instant puis réessayez.";
+    $("a-state").textContent = m;
+    $("pub").disabled = false;
+  });
+});
+
+/* Clics sur les fiches */
+$("grid").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-order],button[data-edit],button[data-toggle],button[data-del]"); if (!b) return;
+  if (b.hasAttribute("data-order")) {
+    current = find(b.getAttribute("data-order"));
+    $("dlg-title").textContent = "Commander auprès de " + current.nom;
+    $("dlg-sub").textContent = current.veh + " · " + current.zones.join(", ") + " · dès " + fmtPrix(current.prix);
+    $("o-tel").textContent = fmtTel(current.tel);
+    $("o-status").textContent = "";
+    refreshOrder();
+    $("dlg").showModal();
+  } else if (canAdmin && b.hasAttribute("data-edit")) {
+    openForm(find(b.getAttribute("data-edit")));
+  } else if (canAdmin && b.hasAttribute("data-toggle")) {
+    var t = find(b.getAttribute("data-toggle")); t.dispo = !t.dispo; markDirty();
+  } else if (canAdmin && b.hasAttribute("data-del")) {
+    var id = b.getAttribute("data-del");
+    if (delArm === id) { S.livreurs = S.livreurs.filter(function (l) { return l.id !== id; }); delArm = null; markDirty(); }
+    else { delArm = id; render(); setTimeout(function () { if (delArm === id) { delArm = null; render(); } }, 4000); }
+  }
+});
+
+/* Colis 3D : rotation lente, pause au survol, rotation à la main en le faisant glisser. */
+(function () {
+  var cube = document.querySelector(".cube"); if (!cube) return;
+  var scene = cube.parentNode, ry = 32, rx = -22, drag = false, hover = false, lx = 0, ly = 0;
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function paint() { cube.style.transform = "rotateX(" + rx + "deg) rotateY(" + ry + "deg)"; }
+  scene.addEventListener("pointerenter", function () { hover = true; });
+  scene.addEventListener("pointerleave", function () { hover = false; });
+  scene.addEventListener("pointerdown", function (e) { drag = true; lx = e.clientX; ly = e.clientY; try { scene.setPointerCapture(e.pointerId); } catch (x) {} });
+  scene.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    ry += (e.clientX - lx) * 0.6; rx = Math.max(-70, Math.min(70, rx - (e.clientY - ly) * 0.6));
+    lx = e.clientX; ly = e.clientY; paint();
+  });
+  ["pointerup", "pointercancel"].forEach(function (n) { scene.addEventListener(n, function () { drag = false; }); });
+  function tick() { if (!drag && !hover && !still) { ry += 0.28; paint(); } requestAnimationFrame(tick); }
+  paint(); tick();
+})();
+
+/* Inclinaison 3D des fiches au survol (souris seulement, sans animation si réduite). */
+if (window.matchMedia && matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
+  $("grid").addEventListener("pointermove", function (e) {
+    var c = e.target.closest(".card"); if (!c) return;
+    var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    c.style.setProperty("--ry", (x * 10).toFixed(2) + "deg");
+    c.style.setProperty("--rx", (-y * 10).toFixed(2) + "deg");
+  });
+  $("grid").addEventListener("pointerout", function (e) {
+    var c = e.target.closest(".card");
+    if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); }
+  });
+}
+
+renderFilters();
+render();
+refreshJoin();
+renderAdmin();
+
+/* Seuls le propriétaire et les éditeurs voient la zone de gestion. */
+(function () {
+  if (!window.claude || !window.claude.use) return;
+  Promise.all([window.claude.use("user"), window.claude.use("artifact")]).then(function (r) {
+    var u = r[0], a = r[1];
+    if (!u || !a) return;
+    return Promise.resolve(u.canEdit()).then(function (ok) {
+      if (!ok) return;
+      api = a; canAdmin = true;
+      $("s-tel").value = S.settings.adminTel ? fmtTel(S.settings.adminTel) : "";
+      render(); renderAdmin();
+    });
+  }).catch(function () {});
+})();
+</script>
+
+</body></html>
