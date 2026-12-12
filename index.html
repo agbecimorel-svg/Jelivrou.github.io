@@ -227,7 +227,7 @@ dialog::backdrop { background: rgba(10, 20, 14, .6); }
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap">
-<script type="application/json" id="data">{"settings":{"adminTel":""},"livreurs":[]}</script>
+<script type="application/json" id="data">{"settings":{"adminTel":"2290162160565"},"livreurs":[]}</script>
 <div id="app"></div>
 <script type="text/html" id="shell">
 <header class="hero">
@@ -295,7 +295,7 @@ dialog::backdrop { background: rgba(10, 20, 14, .6); }
   <section class="join" id="rejoindre">
     <div>
       <h2>Vous êtes livreur ?</h2>
-      <p>Remplissez ce formulaire. Le message prêt à envoyer est généré pour l'équipe Jelivrou?, qui ajoutera votre fiche à la liste.</p>
+      <p>Remplissez ce formulaire puis envoyez vos informations sur WhatsApp. L'équipe Jelivrou? ajoutera votre fiche à la liste.</p>
     </div>
     <form id="join-form" autocomplete="off">
       <div class="field"><label for="j-nom">Votre nom</label><input id="j-nom" type="text"></div>
@@ -304,10 +304,8 @@ dialog::backdrop { background: rgba(10, 20, 14, .6); }
         <div class="field"><label for="j-veh">Véhicule</label><select id="j-veh"><option>Moto</option><option>Vélo</option><option>Voiture</option><option>Tricycle cargo</option><option>Camionnette</option></select></div>
       </div>
       <div class="field"><label for="j-tel">Numéro WhatsApp</label><input id="j-tel" type="text" inputmode="tel" placeholder="Ex. 01 97 00 00 00"></div>
-      <div class="field"><label for="j-msg">Message à envoyer</label><textarea id="j-msg" rows="5" readonly></textarea></div>
       <div class="actions">
-        <a class="btn primary" id="j-wa" target="_blank" rel="noopener" hidden>Envoyer sur WhatsApp</a>
-        <button type="button" class="btn" id="j-copy">Copier le message</button>
+        <a class="btn primary" id="j-wa" target="_blank" rel="noopener">Envoyer mes informations sur WhatsApp</a>
       </div>
       <div class="status" id="j-status" role="status"></div>
     </form>
@@ -499,17 +497,24 @@ $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) $("
 function joinMessage() {
   var v = function (id, d) { return $(id).value.trim() || d; };
   return ["Bonjour, je souhaite devenir livreur sur Jelivrou?.", "• Nom : " + v("j-nom", "(à préciser)"), "• Zone : " + v("j-zone", "(à préciser)"),
-    "• Véhicule : " + $("j-veh").value, "• WhatsApp : " + v("j-tel", "(à préciser)")].join("\n");
+    "• Véhicule : " + $("j-veh").value, "• WhatsApp : " + (normTel($("j-tel").value) ? fmtTel(normTel($("j-tel").value)) : "(à préciser)")].join("\n");
 }
 function refreshJoin() {
-  var msg = joinMessage(), wa = $("j-wa");
-  $("j-msg").value = msg;
-  if (S.settings.adminTel) { wa.hidden = false; wa.href = "https://wa.me/" + S.settings.adminTel + "?text=" + encodeURIComponent(msg); }
-  else { wa.hidden = true; }
+  /* Sans numéro enregistré, WhatsApp s'ouvre et laisse choisir le contact. */
+  $("j-wa").href = "https://wa.me/" + (S.settings.adminTel || "") + "?text=" + encodeURIComponent(joinMessage());
 }
 $("join-form").addEventListener("input", refreshJoin);
 $("join-form").addEventListener("submit", function (e) { e.preventDefault(); });
-$("j-copy").addEventListener("click", function () { copyText($("j-msg").value, $("j-msg"), $("j-status")); });
+$("j-wa").addEventListener("click", function (e) {
+  var st = $("j-status");
+  if (!$("j-nom").value.trim() || !$("j-zone").value.trim() || !normTel($("j-tel").value)) {
+    e.preventDefault();
+    st.textContent = "Renseignez votre nom, votre zone et un numéro WhatsApp valide (10 chiffres).";
+    st.className = "status err";
+    return;
+  }
+  st.textContent = ""; st.className = "status";
+});
 
 /* Gestion */
 function markDirty() { dirty = true; renderFilters(); render(); renderAdmin(); }
